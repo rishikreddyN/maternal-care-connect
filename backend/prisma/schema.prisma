@@ -1,0 +1,81 @@
+// Prisma Schema for AmmaCare Backend API
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id                   String            @id @default(uuid())
+  full_name            String
+  phone                String
+  email                String            @unique
+  password_hash        String
+  onboarding_completed Boolean           @default(false)
+  created_at           DateTime          @default(now())
+  profile              CustomerProfile?
+  assignment           PatientAssignment?
+
+  @@map("customers")
+}
+
+model CustomerProfile {
+  id                   String   @id @default(uuid())
+  customer_id          String   @unique
+  customer             Customer @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  age                  Int?
+  blood_group          String?
+  lmp_date             DateTime?
+  edd_date             DateTime?
+  is_first_pregnancy   Boolean  @default(true)
+  is_high_risk         Boolean  @default(false)
+  high_risk_conditions String[]
+  pregnancy_week       Int?
+  trimester            Int?
+  created_at           DateTime @default(now())
+
+  @@map("customer_profiles")
+}
+
+model Hospital {
+  id            String         @id @default(uuid())
+  hospital_name String
+  created_at    DateTime       @default(now())
+  users         HospitalUser[]
+
+  @@map("hospitals")
+}
+
+enum HospitalRole {
+  doctor
+  nurse
+}
+
+model HospitalUser {
+  id            String              @id @default(uuid())
+  hospital_id   String
+  hospital      Hospital            @relation(fields: [hospital_id], references: [id], onDelete: Cascade)
+  full_name     String
+  email         String              @unique
+  password_hash String
+  role          HospitalRole
+  created_at    DateTime            @default(now())
+  assignments   PatientAssignment[]
+
+  @@map("hospital_users")
+}
+
+model PatientAssignment {
+  id          String       @id @default(uuid())
+  customer_id String       @unique
+  customer    Customer     @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  nurse_id    String?
+  nurse       HospitalUser? @relation(fields: [nurse_id], references: [id], onDelete: SetNull)
+  assigned_at DateTime     @default(now())
+
+  @@map("patient_assignments")
+}
